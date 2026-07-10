@@ -6,35 +6,32 @@ job list with locations, time windows, and skill requirements, and
 produces technician routes that minimize total drive time versus the
 naive time-window-order dispatch most shops run without routing software.
 
-Validated: skill-based vehicle matching, time-window feasibility, and the
-"drop infeasible jobs rather than fail" mechanism were each confirmed
-against hand-computed expected results before running on the full
-dataset.
+## Results
 
-On the bundled synthetic dataset (26 jobs, 4 technicians, 2 skill
-categories), the optimizer serves all 26 jobs at 460 total drive-minutes
-(17.7 min/job) versus the baseline's 692 minutes (26.6 min/job) to serve
-the same 26 jobs -- a 33% cut in total drive time for identical work
-completed.
+On a synthetic dataset modeled on a small HVAC/plumbing dispatch
+operation (26 jobs, 4 technicians, 2 skill categories), the optimizer
+serves all 26 jobs at 460 total drive-minutes (17.7 min/job) versus the
+baseline's 692 minutes (26.6 min/job) to serve the same 26 jobs -- a
+**33% cut in total drive time** for identical work completed.
+
+**Before -- naive time-window-order dispatch:**
+
+![Baseline routes](portfolio_baseline_routes.png)
+
+**After -- optimized routes (VRPTW):**
+
+![Optimized routes](portfolio_optimized_routes.png)
+
+Interactive versions (`baseline_routes.html`, `optimized_routes.html`)
+are included in this repo -- download and open either directly in a
+browser for a zoomable, hoverable map with per-stop arrival times.
+
+**Validation**: skill-based vehicle matching, time-window feasibility,
+and the "drop infeasible jobs rather than fail" mechanism were each
+confirmed against hand-computed expected results before running on the
+full dataset -- see "How the model works" below.
 
 ## Project layout
-
-```
-field-routing/
-  data/
-    generate_demo_data.py   # builds the synthetic demo dataset
-    sample_jobs.xlsx        # Jobs / Technicians / Depot sheets -- also the intake template
-  src/
-    vrp_model.py             # the VRPTW model (this is the core IP)
-    travel_time.py           # Haversine-based travel time matrix (swap for OSRM/Google API with a real client)
-    data_loader.py           # reads Excel intake into model inputs
-    baseline.py               # naive time-window-order dispatch, for ROI comparison
-    kpis.py                   # drive time / jobs served metrics
-    visualize.py               # Folium interactive map
-  app.py                       # Streamlit demo UI
-  requirements.txt
-```
-
 ## How the model works
 
 1. Node 0 is always the depot; every job is a node with a lat/lon,
@@ -49,8 +46,8 @@ field-routing/
    roads and traffic are reflected. Everything else in the model is
    unaffected by that swap.
 3. **VRPTW solve** (`vrp_model.py`, using OR-Tools' `constraint_solver`
-   routing module -- a different, purpose-built OR-Tools module from the
-   CP-SAT one used in the manufacturing-scheduling project):
+   routing module -- purpose-built for VRP, a different OR-Tools module
+   from the CP-SAT one used in the manufacturing-scheduling project):
    - Each vehicle starts and ends at the depot.
    - A `Time` dimension tracks cumulative elapsed time per vehicle;
      each job's time window constrains that dimension directly.
@@ -78,82 +75,5 @@ field-routing/
   demoing the *optimization logic*, but real road networks (one-way
   streets, highway access, river crossings) can meaningfully change
   which routes are actually fastest.
-- If technicians have limited job capacity per day (e.g. can only carry
-  N parts) rather than just a time budget, add a capacity dimension via
-  `AddDimensionWithVehicleCapacity`.
-- If some jobs have skill requirements the model should treat as a soft
-  preference rather than a hard constraint (e.g. "prefer HVAC tech but
-  Plumbing tech can do it in a pinch"), that needs a different modeling
-  approach -- ask me to extend this if a client's shop works that way.
-
----
-
-## Setting this up in WSL (Windows Subsystem for Linux)
-
-Same setup as the manufacturing scheduling project -- if you've already
-got a venv and workflow going for that one, you can reuse the same
-pattern here with a separate virtual environment for this project.
-
-**1. Update packages and install Python essentials** (skip if already done):
-
-```bash
-sudo apt update
-sudo apt install -y python3 python3-venv python3-pip
-```
-
-**2. Copy this project folder into your WSL filesystem** (into your Linux
-home directory, not `/mnt/c/...`, for speed and to avoid file-locking
-issues):
-
-```bash
-mkdir -p ~/projects
-cp -r /mnt/c/Users/<you>/Downloads/field-routing ~/projects/
-cd ~/projects/field-routing
-```
-
-**3. Create and activate a virtual environment:**
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-**4. Install dependencies:**
-
-```bash
-pip install -r requirements.txt
-```
-
-**5. Regenerate the demo dataset (optional):**
-
-```bash
-python3 data/generate_demo_data.py
-```
-
-**6. Run the Streamlit demo:**
-
-```bash
-streamlit run app.py
-```
-
-Open the printed `http://localhost:8501` URL in your Windows browser --
-WSL2 forwards localhost ports automatically. Check "Use bundled sample
-dataset" and click **Run optimizer** to see the interactive maps and KPI
-comparison.
-
-**7. Standalone map files**: `optimized_routes.html` and
-`baseline_routes.html` are saved, interactive Folium maps you can open
-directly in any browser (double-click from Windows Explorer, or `explorer.exe .` from
-inside the WSL folder) without running Streamlit at all -- handy for a
-quick screen-share with a prospective client. `portfolio_optimized_routes.png`
-and `portfolio_baseline_routes.png` are static versions sized for
-uploading to a portfolio.
-
-## Common WSL gotchas
-
-- Activate the venv (`source .venv/bin/activate`) before installing or
-  running anything -- don't mix system Python with the venv.
-- If port 8501 is in use (e.g. from the manufacturing-scheduling demo
-  still running), use `streamlit run app.py --server.port 8502`.
-- Keep the project in the Linux filesystem (`~/projects/...`), not under
-  `/mnt/c/...`, for speed and to avoid odd file-locking behavior.
+- If technicians have limited job capacity per day rather than just a
+  time budget, add a capacity dimension via `AddDimensionWithVehicleCapacity`.
