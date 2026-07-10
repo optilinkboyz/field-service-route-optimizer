@@ -1,4 +1,4 @@
-# Field Service Route Optimizer -- Demo
+# Field Service Route Optimizer Demo
 
 A Vehicle Routing Problem with Time Windows (VRPTW) solver for small
 field-service businesses (HVAC, plumbing, electrical, delivery): takes a
